@@ -1,0 +1,39 @@
+{% extends "index.html" %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 reveal">
+  <h2>Categories</h2>
+  {% if is_admin %}<a class="btn btn-brand" href="{{ url_for('category_add') }}">
+    <i class="bi bi-plus-lg"></i> Add category</a>{% endif %}
+</div>
+<form class="card p-3 mb-3"><div class="row g-2">
+  <div class="col-md-6"><input class="form-control" name="q" value="{{ request.args.q }}" placeholder="Search categories"></div>
+  <div class="col-md-3"><select class="form-select" name="usage">
+    <option value="">All categories</option>
+    <option value="used" {% if request.args.usage == 'used' %}selected{% endif %}>With food items</option>
+    <option value="empty" {% if request.args.usage == 'empty' %}selected{% endif %}>Empty</option>
+  </select></div>
+  <div class="col-md-3 d-flex gap-2"><button class="btn btn-dark flex-fill">Apply</button>
+    <a class="btn btn-light" href="{{ url_for('category_view') }}">Reset</a></div>
+</div></form>
+
+<div class="card table-responsive reveal"><table class="table table-hover align-middle mb-0">
+  <thead class="table-light"><tr><th>ID</th><th>Name</th><th>Description</th><th>Items</th>
+    {% if is_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+  <tbody>
+    {% for r in rows %}
+    <tr><td>{{ r.id }}</td><td class="fw-semibold">{{ r.name }}</td><td>{{ r.description }}</td>
+      <td><a class="badge bg-secondary" href="{{ url_for('food_view', category=r.id) }}">{{ r.item_count }}</a></td>
+      {% if is_admin %}<td class="text-end text-nowrap">
+        <a class="btn btn-sm btn-outline-primary" href="{{ url_for('category_edit', record_id=r.id) }}" aria-label="Edit"><i class="bi bi-pencil"></i></a>
+        <form class="d-inline js-delete" method="post" action="{{ url_for('category_delete', record_id=r.id) }}" data-label="{{ r.name }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm btn-outline-danger" aria-label="Delete"><i class="bi bi-trash"></i></button>
+        </form></td>{% endif %}
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="text-center text-muted py-4">No categories found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

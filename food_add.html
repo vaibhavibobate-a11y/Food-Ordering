@@ -1,0 +1,31 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if record_id else 'Add' }} Food{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7 reveal"><div class="card p-4">
+  <h3>{{ 'Edit' if record_id else 'Add' }} food item</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="name">Name</label>
+    <input class="form-control mb-3" id="name" name="name" maxlength="80" value="{{ item.name }}" required>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6"><label class="form-label" for="category_id">Category</label>
+        <select class="form-select" id="category_id" name="category_id" required>
+          <option value="">Choose...</option>
+          {% for c in categories %}
+          <option value="{{ c.id }}" {% if item.category_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select></div>
+      <div class="col-md-6"><label class="form-label" for="price">Price (₹)</label>
+        <input type="number" step="0.01" min="0.01" class="form-control" id="price" name="price" value="{{ item.price }}" required></div>
+    </div>
+    <label class="form-label" for="description">Description</label>
+    <textarea class="form-control mb-3" id="description" name="description" rows="3">{{ item.description }}</textarea>
+    <div class="form-check form-switch mb-3">
+      <input class="form-check-input" type="checkbox" id="available" name="available" value="1" {% if item.available %}checked{% endif %}>
+      <label class="form-check-label" for="available">Available for ordering</label>
+    </div>
+    <button class="btn btn-brand">Save</button>
+    <a class="btn btn-light" href="{{ url_for('food_view') }}">Cancel</a>
+  </form>
+</div></div></div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if record_id else 'New' }} Order{% endblock %}
+{% block content %}
+
+{% macro item_row(line) %}
+<div class="row g-2 mb-2 order-line reveal">
+  <div class="col-7 col-md-8"><select class="form-select food" name="food_id" required aria-label="Food item">
+    <option value="" data-price="0">Choose food...</option>
+    {% for f in foods %}
+    <option value="{{ f.id }}" data-price="{{ saved.get(f.id, f.price) }}"
+      {% if line.food_id|string == f.id|string %}selected{% endif %}>{{ f.name }} (₹{{ '%.2f'|format(saved.get(f.id, f.price)) }})</option>
+    {% endfor %}
+  </select></div>
+  <div class="col-3"><input type="number" class="form-control qty" name="quantity" min="1" max="100"
+       value="{{ line.quantity or 1 }}" required aria-label="Quantity"></div>
+  <div class="col-2 col-md-1"><button type="button" class="btn btn-outline-danger remove" aria-label="Remove item">
+    <i class="bi bi-x-lg"></i></button></div>
+</div>
+{% endmacro %}
+
+<div class="row justify-content-center"><div class="col-lg-9 reveal"><div class="card p-4">
+  <h3>{{ 'Edit order #' ~ record_id if record_id else 'New order' }}</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3 mb-3">
+      <div class="col-md-7"><label class="form-label" for="customer_id">Customer</label>
+        <select class="form-select" id="customer_id" name="customer_id" required>
+          <option value="">Choose...</option>
+          {% for c in customers %}
+          <option value="{{ c.id }}" {% if item.customer_id|string == c.id|string %}selected{% endif %}>{{ c.name }} ({{ c.phone }})</option>
+          {% endfor %}
+        </select></div>
+      <div class="col-md-5"><label class="form-label" for="status">Status</label>
+        <select class="form-select" id="status" name="status">
+          {% for s in statuses %}<option {% if item.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+        </select></div>
+    </div>
+
+    <label class="form-label">Items</label>
+    <div id="lines">{% for line in lines %}{{ item_row(line) }}{% endfor %}</div>
+    <template id="blank">{{ item_row({}) }}</template>
+    <button type="button" class="btn btn-sm btn-outline-dark mb-3" id="addLine">
+      <i class="bi bi-plus"></i> Add item</button>
+
+    <label class="form-label d-block" for="notes">Notes</label>
+    <textarea class="form-control mb-3" id="notes" name="notes" rows="2">{{ item.notes }}</textarea>
+    <div class="d-flex justify-content-between align-items-center">
+      <h4 class="mb-0">Total: ₹<span id="total">0.00</span></h4>
+      <div><a class="btn btn-light" href="{{ url_for('order_view') }}">Cancel</a>
+        <button class="btn btn-brand">Save order</button></div>
+    </div>
+  </form>
+</div></div></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const lines = document.getElementById('lines');
+function recalc() {
+  let total = 0;
+  lines.querySelectorAll('.order-line').forEach(row => {
+    const option = row.querySelector('.food').selectedOptions[0];
+    total += Number(option.dataset.price) * Number(row.querySelector('.qty').value);
+  });
+  document.getElementById('total').textContent = total.toFixed(2);
+}
+document.getElementById('addLine').onclick = () => {
+  lines.appendChild(document.getElementById('blank').content.cloneNode(true));
+  recalc();
+};
+lines.addEventListener('input', recalc);
+lines.addEventListener('change', recalc);
+lines.addEventListener('click', e => {
+  const button = e.target.closest('.remove');
+  if (button && lines.querySelectorAll('.order-line').length > 1) {
+    button.closest('.order-line').remove();
+    recalc();
+  }
+});
+recalc();
+</script>
+{% endblock %}

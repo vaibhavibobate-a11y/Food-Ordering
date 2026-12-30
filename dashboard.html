@@ -1,0 +1,69 @@
+{% extends "index.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4 reveal">Analytics Dashboard</h2>
+<div class="row g-3 mb-4">
+  {% for label, value, prefix, icon in [
+       ('Revenue', stats.revenue, '₹', 'currency-rupee'), ('Orders', stats.orders, '', 'bag-check'),
+       ('Avg. order', stats.average, '₹', 'calculator'), ('Customers', stats.customers, '', 'people'),
+       ('Food items', stats.foods, '', 'cup-hot'), ('Categories', stats.categories, '', 'tags')] %}
+  <div class="col-6 col-lg-4 reveal" style="--delay:{{ loop.index * 0.08 }}s">
+    <div class="card lift p-3 d-flex flex-row align-items-center gap-3">
+      <div class="icon-box"><i class="bi bi-{{ icon }}"></i></div>
+      <div><div class="text-muted small">{{ label }}</div>
+        <h3 class="mb-0">{{ prefix }}<span data-count="{{ value }}">0</span></h3></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  {% for id, title, width in [('daily','Revenue, last 7 days',8), ('status','Orders by status',4),
+                              ('top','Top 5 selling items',7), ('category','Revenue by category',5)] %}
+  <div class="col-lg-{{ width }} reveal">
+    <div class="card p-3 h-100"><h5>{{ title }}</h5>
+      <div style="position:relative;height:300px"><canvas id="{{ id }}"></canvas></div></div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card p-3 mt-4 reveal">
+  <h5>Recent orders</h5>
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>#</th><th>Customer</th><th>Date</th><th>Status</th><th class="text-end">Total</th></tr></thead>
+      <tbody>
+        {% for o in recent %}
+        <tr><td>{{ o.id }}</td><td>{{ o.customer }}</td><td>{{ o.order_date[:16] }}</td>
+          <td>{{ o.status }}</td><td class="text-end">₹{{ '%.2f'|format(o.total) }}</td></tr>
+        {% else %}
+        <tr><td colspan="5" class="text-center text-muted">No orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const charts = {{ charts|tojson }};
+const colors = ['#ff6b35','#343a5e','#f7b801','#2a9d8f','#e63946','#7b5ea7','#4c9be8','#8ab17d'];
+
+function draw(id, type, extra = {}, dataset = {}) {
+  new Chart(document.getElementById(id), {
+    type,
+    data: { labels: charts[id].labels, datasets: [{
+      label: { daily: 'Revenue (₹)', top: 'Units sold' }[id],
+      data: charts[id].data, backgroundColor: colors, ...dataset }] },
+    options: { maintainAspectRatio: false, animation: { duration: 1400 }, ...extra }
+  });
+}
+draw('daily', 'line', { plugins: { legend: { display: false } } },
+     { borderColor: '#ff6b35', backgroundColor: 'rgba(255,107,53,.15)', fill: true, tension: .35 });
+draw('status', 'doughnut');
+draw('top', 'bar', { indexAxis: 'y', plugins: { legend: { display: false } } }, { borderRadius: 8 });
+draw('category', 'pie', { plugins: { legend: { position: 'right' } } });
+</script>
+{% endblock %}

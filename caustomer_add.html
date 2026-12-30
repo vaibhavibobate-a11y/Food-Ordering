@@ -1,0 +1,18 @@
+{% extends "index.html" %}
+{% block title %}{{ 'Edit' if record_id else 'Add' }} Customer{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7 reveal"><div class="card p-4">
+  <h3>{{ 'Edit' if record_id else 'Add' }} customer</h3>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% for name, label, type in [('name','Full name','text'), ('email','Email','email'), ('phone','Phone','tel')] %}
+    <label class="form-label" for="{{ name }}">{{ label }}</label>
+    <input type="{{ type }}" class="form-control mb-3" id="{{ name }}" name="{{ name }}" value="{{ item[name] }}" required>
+    {% endfor %}
+    <label class="form-label" for="address">Address</label>
+    <textarea class="form-control mb-3" id="address" name="address" rows="3" required>{{ item.address }}</textarea>
+    <button class="btn btn-brand">Save</button>
+    <a class="btn btn-light" href="{{ url_for('customer_view') }}">Cancel</a>
+  </form>
+</div></div></div>
+{% endblock %}

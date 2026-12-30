@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FoodHub{% endblock %} | Food Ordering</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root { --brand:#ff6b35; --brand-dark:#e0521f; --ink:#1f2235; }
+    body { background:#f7f5f2; color:var(--ink); min-height:100vh; }
+    #bg3d { position:fixed; inset:0; z-index:-1; pointer-events:none; }
+    .navbar { background:linear-gradient(90deg,#1f2235,#343a5e); }
+    .navbar .nav-link.active { color:var(--brand)!important; font-weight:600; }
+    .btn-brand { background:var(--brand); border-color:var(--brand); color:#fff; }
+    .btn-brand:hover { background:var(--brand-dark); color:#fff; transform:translateY(-2px); }
+    .btn { transition:all .2s; }
+    .card { border:0; border-radius:1rem; box-shadow:0 8px 24px rgba(31,34,53,.08); }
+    .lift { transition:transform .25s, box-shadow .25s; }
+    .lift:hover { transform:perspective(700px) rotateX(4deg) translateY(-6px);
+                  box-shadow:0 18px 34px rgba(31,34,53,.16); }
+    .icon-box { width:52px; height:52px; border-radius:14px; display:grid; place-items:center;
+                background:#fff0e9; color:var(--brand); font-size:1.5rem; }
+    .reveal { animation:fadeUp .6s ease both; animation-delay:var(--delay,0s); }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(22px); } }
+    #hero3d { height:380px; }
+    tbody tr { transition:background-color .2s; }
+    .page-item.active .page-link { background:var(--brand); border-color:var(--brand); }
+    .page-link { color:var(--brand-dark); }
+    @media (prefers-reduced-motion: reduce) { * { animation:none!important; transition:none!important; } }
+  </style>
+</head>
+<body>
+<canvas id="bg3d"></canvas>
+
+<nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="{{ url_for('home' if current_user else 'index') }}">
+      <i class="bi bi-egg-fried text-warning"></i> FoodHub</a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+            aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      {% if current_user %}
+      <ul class="navbar-nav me-auto">
+        {% for endpoint, label, icon, prefix in [
+             ('home','Home','house','home'), ('dashboard','Dashboard','graph-up','dashboard'),
+             ('category_view','Categories','tags','category'), ('food_view','Food Items','cup-hot','food'),
+             ('customer_view','Customers','people','customer'), ('order_view','Orders','bag-check','order')] %}
+        <li class="nav-item">
+          <a class="nav-link {% if (request.endpoint or '').startswith(prefix) %}active{% endif %}"
+             href="{{ url_for(endpoint) }}"><i class="bi bi-{{ icon }}"></i> {{ label }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+      <span class="navbar-text me-3">
+        <i class="bi bi-person-circle"></i> {{ current_user['username'] }}
+        <span class="badge bg-warning text-dark">{{ current_user['role'] }}</span>
+      </span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-light btn-sm">Logout</button>
+      </form>
+      {% else %}
+      <a class="btn btn-brand ms-auto" href="{{ url_for('login') }}">Login</a>
+      {% endif %}
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="alert alert-{{ category }} alert-dismissible fade show reveal">
+    {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+
+  {% block content %}
+    {% if error %}
+    <div class="card p-5 text-center reveal">
+      <h1 class="display-3 text-danger">{{ error.code }}</h1>
+      <p class="lead">{{ error.name }}</p>
+      <div><a class="btn btn-brand" href="{{ url_for('index') }}">Go back</a></div>
+    </div>
+    {% else %}
+    <div class="row align-items-center g-4 py-4">
+      <div class="col-lg-6 reveal">
+        <h1 class="display-4 fw-bold">Manage orders <span style="color:var(--brand)">deliciously</span></h1>
+        <p class="lead">Menu, customers, orders and analytics in one place.</p>
+        <a class="btn btn-brand btn-lg" href="{{ url_for('home' if current_user else 'login') }}">Get started</a>
+      </div>
+      <div class="col-lg-6"><div id="hero3d"></div></div>
+    </div>
+    <div class="row g-4">
+      {% for icon, title, text in [('cup-hot','Menu control','Organise food items by category.'),
+           ('bag-check','Order tracking','Follow every order from pending to delivered.'),
+           ('graph-up','Live analytics','See revenue and best sellers at a glance.')] %}
+      <div class="col-md-4 reveal" style="--delay:{{ loop.index * 0.15 }}s">
+        <div class="card lift p-4 h-100">
+          <div class="icon-box mb-3"><i class="bi bi-{{ icon }}"></i></div>
+          <h5>{{ title }}</h5><p class="text-muted mb-0">{{ text }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endblock %}
+
+  {% if pagination is defined %}
+  <nav class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2" aria-label="Pages">
+    <small class="text-muted">{{ pagination.total }} record(s) · page {{ pagination.page }} of {{ pagination.pages }}</small>
+    <ul class="pagination mb-0">
+      <li class="page-item {% if pagination.page == 1 %}disabled{% endif %}">
+        <a class="page-link" href="{{ page_url(pagination.page - 1) }}">Previous</a></li>
+      {% for n in range(1, pagination.pages + 1) %}
+      <li class="page-item {% if n == pagination.page %}active{% endif %}">
+        <a class="page-link" href="{{ page_url(n) }}">{{ n }}</a></li>
+      {% endfor %}
+      <li class="page-item {% if pagination.page == pagination.pages %}disabled{% endif %}">
+        <a class="page-link" href="{{ page_url(pagination.page + 1) }}">Next</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+</main>
+
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Confirm delete</h5>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">Delete <strong id="confirmLabel"></strong>? This cannot be undone.</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirmYes">Delete</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Delete confirmation
+let pending = null;
+document.querySelectorAll('.js-delete').forEach(form => form.addEventListener('submit', e => {
+  e.preventDefault();
+  pending = form;
+  document.getElementById('confirmLabel').textContent = form.dataset.label;
+  bootstrap.Modal.getOrCreateInstance('#confirmModal').show();
+}));
+document.getElementById('confirmYes').onclick = () => pending && pending.submit();
+
+// Count-up numbers
+document.querySelectorAll('[data-count]').forEach(el => {
+  const target = Number(el.dataset.count), start = performance.now();
+  (function tick(now) {
+    const p = still ? 1 : Math.min(Math.max((now - start) / 900, 0), 1);
+    el.textContent = Math.round(target * p).toLocaleString('en-IN');
+    if (p < 1) requestAnimationFrame(tick);
+  })(start);
+});
+
+function makeRenderer(options) {
+  try { return new THREE.WebGLRenderer(options); } catch (e) { return null; }
+}
+
+// Floating particle background
+(function () {
+  if (!window.THREE) return;
+  const renderer = makeRenderer({ canvas: document.getElementById('bg3d'), alpha: true });
+  if (!renderer) return;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 1, 100);
+  camera.position.z = 30;
+  const points = new Float32Array(600).map(() => (Math.random() - .5) * 60);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  const cloud = new THREE.Points(geometry, new THREE.PointsMaterial(
+    { color: 0xff6b35, size: .18, transparent: true, opacity: .5 }));
+  scene.add(cloud);
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+  addEventListener('resize', resize);
+  resize();
+  if (!still) (function loop() {
+    cloud.rotation.y += .0008;
+    cloud.rotation.x += .0003;
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  })();
+})();
+
+// 3D burger
+(function () {
+  const box = document.getElementById('hero3d');
+  if (!box || !window.THREE) return;
+  const renderer = makeRenderer({ antialias: true, alpha: true });
+  if (!renderer) return;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  box.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+  camera.position.set(0, 2.4, 8);
+  camera.lookAt(0, 0, 0);
+  scene.add(new THREE.AmbientLight(0xffffff, .65));
+  const light = new THREE.DirectionalLight(0xffffff, .7);
+  light.position.set(4, 6, 5);
+  scene.add(light);
+
+  const burger = new THREE.Group();
+  const mesh = (geo, color, y) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: .7 }));
+    m.position.y = y;
+    burger.add(m);
+    return m;
+  };
+  mesh(new THREE.CylinderGeometry(2, 1.8, .6, 48), 0xd99a4e, -1.05);
+  mesh(new THREE.CylinderGeometry(2.1, 2.1, .5, 48), 0x5b2e1a, -.5);
+  mesh(new THREE.BoxGeometry(3.1, .12, 3.1), 0xffc233, -.18).rotation.y = Math.PI / 4;
+  mesh(new THREE.TorusGeometry(1.9, .2, 12, 60), 0x5aa832, 0).rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(1.9, 1.9, .25, 48), 0xd93a2b, .18);
+  const top = mesh(new THREE.SphereGeometry(2.05, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), 0xe5a552, .34);
+  top.scale.y = .65;
+  for (let i = 0; i < 40; i++) {
+    const a = i * 2.4, t = Math.sqrt(i / 40) * 1.1;
+    const seed = mesh(new THREE.SphereGeometry(.07, 8, 8), 0xfff1c9,
+                      .34 + Math.cos(t) * 2.05 * .65);
+    seed.position.x = Math.sin(t) * Math.cos(a) * 2.05;
+    seed.position.z = Math.sin(t) * Math.sin(a) * 2.05;
+  }
+  scene.add(burger);
+
+  function resize() {
+    const w = box.clientWidth, h = box.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.position.z = w < h ? 11 : 8;
+    camera.updateProjectionMatrix();
+    renderer.render(scene, camera);
+  }
+  addEventListener('resize', resize);
+  resize();
+  if (!still) (function loop(time = 0) {
+    burger.rotation.y = time * .0006;
+    burger.position.y = Math.sin(time * .0015) * .25;
+    renderer.render(scene, camera);
+    requestAnimationFrame(loop);
+  })();
+})();
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
